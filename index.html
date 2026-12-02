@@ -65,11 +65,35 @@ h1 { margin: 0; max-width: 620px; font-size: clamp(36px, 4.1vw, 62px); line-heig
 </main>
 <script>
 const video = document.getElementById("motivation");
-video.muted = false;
 video.volume = 1;
-video.play().catch(() => {
-  // Chrome may block autoplay with sound until the user interacts with this page.
-  // No overlay or playback controls are shown, as requested.
+let unmuted = false;
+
+function unlock() {
+  if (unmuted) return;
+  video.muted = false;
+  video.volume = 1;
+  video.play().then(() => {
+    unmuted = true;
+    ["pointerdown","click","touchstart","touchend","keydown","wheel","scroll","mousemove"]
+      .forEach(e => window.removeEventListener(e, unlock, true));
+  }).catch(() => {});
+}
+
+// 1) Try with sound immediately
+video.muted = false;
+video.play().then(() => { unmuted = true; }).catch(() => {
+  // 2) Browser blocked sound: start muted so video still plays
+  video.muted = true;
+  video.play().catch(() => {});
+});
+
+// 3) Unmute on the very first user action (browser requires this)
+["pointerdown","click","touchstart","touchend","keydown","wheel","scroll","mousemove"]
+  .forEach(e => window.addEventListener(e, unlock, true));
+
+// Resume if tab was backgrounded
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && video.paused) video.play().catch(() => {});
 });
 </script>
 </body>
